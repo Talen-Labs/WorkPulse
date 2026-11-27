@@ -1,0 +1,1 @@
+"""macOS sensor & installer package."""

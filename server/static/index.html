@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WorkPulse · 团队 AI 自动日报后台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="brand-row">
+        <div class="brand-mark">脉</div>
+        <div>
+          <h1>WorkPulse</h1>
+          <p class="muted">开源团队 AI 自动日报助手 · 透明合规</p>
+        </div>
+      </div>
+      <div id="auth-setup-note" class="notice-box hidden">
+        首次启动：请创建唯一的管理员（老板）账号。开源版默认单管理员，保障开箱即用。
+      </div>
+      <form id="auth-form">
+        <label class="field">
+          <span>管理员账号</span>
+          <input id="auth-username" type="text" value="admin" required minlength="2" autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="auth-password" type="password" placeholder="至少 6 位" required minlength="6" autocomplete="current-password" />
+        </label>
+        <div id="auth-error" class="error-text hidden"></div>
+        <button id="auth-submit" class="btn btn-primary btn-full" type="submit">登录后台</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">脉</div>
+        <div>
+          <div class="brand-title">WorkPulse</div>
+          <div class="brand-sub">AI 日报总控台</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="overview">配合状态总览</button>
+        <button class="nav-item" data-view="timeline">时间线明细</button>
+        <button class="nav-item" data-view="reports">AI 日报中心</button>
+        <button class="nav-item" data-view="employees">员工与接入</button>
+        <button class="nav-item" data-view="settings">策略与 AI 配置</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="edition-badge">AGPL-3.0 开源单管理员版</div>
+        <div class="footer-user">
+          <span id="current-user-label">admin</span>
+          <button id="btn-logout" class="btn-link" type="button">退出</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h2 id="page-title">配合状态总览</h2>
+          <p id="page-subtitle" class="muted">实时查看各员工电脑采集状态、权限完整度与当日工作信号</p>
+        </div>
+        <div class="topbar-actions">
+          <label id="topbar-date-wrap" class="date-wrap">
+            <span>日期</span>
+            <input id="global-date" type="date" />
+          </label>
+          <button id="btn-refresh" class="btn btn-secondary" type="button">刷新</button>
+        </div>
+      </header>
+
+      <!-- View 1: Compliance Overview -->
+      <section id="view-overview" class="view-section">
+        <div id="kpi-strip" class="kpi-grid"></div>
+        <div class="filter-bar">
+          <div class="chip-group" id="overview-filters">
+            <button class="chip active" data-filter="all">全部成员</button>
+            <button class="chip" data-filter="active">正常采集中</button>
+            <button class="chip" data-filter="paused">主动暂停</button>
+            <button class="chip" data-filter="permission_missing">权限缺失</button>
+            <button class="chip" data-filter="offline">离线 / 待接入</button>
+          </div>
+          <div class="policy-pill-bar" id="overview-policy-summary"></div>
+        </div>
+        <div id="employee-cards" class="cards-grid"></div>
+      </section>
+
+      <!-- View 2: Timeline -->
+      <section id="view-timeline" class="view-section hidden">
+        <div class="panel toolbar-panel">
+          <div class="toolbar-row">
+            <label class="inline-field">
+              <span>成员</span>
+              <select id="timeline-employee"></select>
+            </label>
+            <label class="inline-field grow">
+              <span>关键词</span>
+              <input id="timeline-search" type="search" placeholder="搜索文档名、软件、网页或识字内容（回车查询）…" />
+            </label>
+            <button id="btn-timeline-search" class="btn btn-primary" type="button">查询</button>
+            <button id="btn-timeline-to-report" class="btn btn-secondary" type="button">看 TA 日报</button>
+          </div>
+          <div class="chip-group" id="timeline-kinds">
+            <button class="chip active" data-kind="">全部记录</button>
+            <button class="chip" data-kind="file_change">文档与文件变动</button>
+            <button class="chip" data-kind="activity">软件与窗口</button>
+            <button class="chip" data-kind="browser_visit">网页访问</button>
+            <button class="chip" data-kind="screen">截屏识字</button>
+            <button class="chip" data-kind="control">暂停与权限告警</button>
+          </div>
+        </div>
+        <div id="timeline-list" class="timeline-feed"></div>
+      </section>
+
+      <!-- View 3: AI Reports -->
+      <section id="view-reports" class="view-section hidden">
+        <div class="panel report-toolbar">
+          <div class="toolbar-left">
+            <label class="inline-field">
+              <span>查看对象</span>
+              <select id="reports-employee-filter">
+                <option value="">全部成员（含全员汇总）</option>
+              </select>
+            </label>
+            <span id="reports-mode-badge" class="badge badge-info">AI 直接汇总给老板</span>
+          </div>
+          <div class="btn-row">
+            <button id="btn-generate-reports" class="btn btn-primary" type="button">生成今日全部日报</button>
+            <button id="btn-force-reports" class="btn btn-secondary" type="button">强制重新生成</button>
+          </div>
+        </div>
+
+        <div id="report-focus-banner" class="panel focus-banner hidden">
+          <div>
+            <strong id="focus-banner-title">正在查看个人日报</strong>
+            <p id="focus-banner-sub" class="muted"></p>
+          </div>
+          <div class="btn-row">
+            <button id="btn-reports-all" class="btn btn-secondary btn-sm" type="button">返回全员汇总</button>
+            <button id="btn-focus-timeline" class="btn btn-secondary btn-sm" type="button">看 TA 时间线</button>
+            <button id="btn-focus-regen" class="btn btn-primary btn-sm" type="button">重新生成 TA 的日报</button>
+          </div>
+        </div>
+
+        <div id="team-summary-card" class="panel team-summary-card">
+          <div class="panel-header">
+            <div>
+              <h3>老板全员汇总日报</h3>
+              <p id="team-summary-meta" class="muted">综合全员产出与配合状态</p>
+            </div>
+            <button id="btn-copy-team" class="btn btn-secondary btn-sm" type="button">复制汇总文案</button>
+          </div>
+          <div id="team-quick-jump" class="quick-jump-row"></div>
+          <div id="team-summary-body" class="md-body"></div>
+        </div>
+
+        <div id="employee-reports-list" class="reports-stack"></div>
+      </section>
+
+      <!-- View 4: Employees & Onboarding -->
+      <section id="view-employees" class="view-section hidden">
+        <div class="panel toolbar-panel">
+          <div class="panel-header">
+            <div>
+              <h3>团队成员与设备接入</h3>
+              <p class="muted">员工通过命令行一键接入，明示运行、本地识字、绝不上传原始文件与原图</p>
+            </div>
+            <button id="btn-open-add-emp" class="btn btn-primary" type="button">+ 添加员工</button>
+          </div>
+        </div>
+        <div class="panel table-panel">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>员工姓名</th>
+                <th>部门</th>
+                <th>设备与系统</th>
+                <th>绑定与心跳</th>
+                <th>权限状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="employees-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- View 5: Policy & LLM Settings -->
+      <section id="view-settings" class="view-section hidden">
+        <form id="settings-form" class="settings-grid">
+          <div id="settings-sec-workflow" class="panel">
+            <h3>1. 日报确认流程（老板后台可切换）</h3>
+            <p class="muted">决定每天到点自动汇总后，是直接交到老板看板，还是先让员工核对补充。</p>
+            <div class="mode-cards">
+              <label class="mode-card">
+                <input type="radio" name="report_mode" value="direct" />
+                <div>
+                  <strong>模式 A：AI 直接汇总给老板</strong>
+                  <p class="muted">完全省去员工汇报动作，每日定时直接生成单人日报与老板全员总览。</p>
+                </div>
+              </label>
+              <label class="mode-card">
+                <input type="radio" name="report_mode" value="employee_review" />
+                <div>
+                  <strong>模式 B：先出草稿给员工确认，再汇总</strong>
+                  <p class="muted">员工通过专属链接核对或补充线下沟通内容，超时未确认仍自动汇总。</p>
+                </div>
+              </label>
+            </div>
+            <div class="form-row-2">
+              <label class="field">
+                <span>每日自动生成时间</span>
+                <input id="set-auto-time" type="time" value="18:00" />
+              </label>
+              <label class="field">
+                <span>员工确认超时自动提交（分钟）</span>
+                <input id="set-deadline-mins" type="number" min="10" max="720" value="90" />
+              </label>
+            </div>
+          </div>
+
+          <div id="settings-sec-policy" class="panel">
+            <h3>2. 采集边界与合规策略</h3>
+            <label class="switch-row">
+              <input id="set-ocr-enabled" type="checkbox" checked />
+              <div>
+                <strong>新接入员工默认开启「本地定时截屏识字」</strong>
+                <p class="muted">每 45 秒对前台窗口本地 OCR 识字，原图 24 小时后本机自动销毁，绝不上传原图。</p>
+              </div>
+            </label>
+            <label class="switch-row">
+              <input id="set-workhours-enabled" type="checkbox" />
+              <div>
+                <strong>仅在工作时段内采集</strong>
+                <p class="muted">开启后，下班时间客户端自动停止采集并在总览显示「非工作时段」。</p>
+              </div>
+            </label>
+            <div class="form-row-2">
+              <label class="field">
+                <span>上班时间</span>
+                <input id="set-wh-start" type="time" value="09:00" />
+              </label>
+              <label class="field">
+                <span>下班时间</span>
+                <input id="set-wh-end" type="time" value="19:00" />
+              </label>
+            </div>
+            <label class="field">
+              <span>隐私应用黑名单（命中时自动跳过，逗号或换行分隔）</span>
+              <textarea id="set-exclude-apps" rows="4"></textarea>
+            </label>
+          </div>
+
+          <div id="settings-sec-llm" class="panel">
+            <h3>3. 大模型 AI 日报接口（OpenAI 兼容）</h3>
+            <p class="muted">填写后自动由大模型归纳每日产出；留空则使用内置的零成本规则整理引擎。</p>
+            <div class="preset-row">
+              <button class="btn btn-secondary btn-sm llm-preset" type="button" data-url="https://ark.cn-beijing.volces.com/api/plan/v3" data-model="deepseek-v4.1-flash">火山方舟 AgentPlan</button>
+              <button class="btn btn-secondary btn-sm llm-preset" type="button" data-url="https://api.deepseek.com/v1" data-model="deepseek-chat">DeepSeek</button>
+              <button class="btn btn-secondary btn-sm llm-preset" type="button" data-url="https://dashscope.aliyuncs.com/compatible-mode/v1" data-model="qwen-plus">通义千问</button>
+              <button class="btn btn-secondary btn-sm llm-preset" type="button" data-url="https://api.openai.com/v1" data-model="gpt-4o-mini">OpenAI</button>
+            </div>
+            <div class="form-row-2">
+              <label class="field">
+                <span>API Base URL</span>
+                <input id="set-llm-url" type="url" placeholder="https://api.deepseek.com/v1" />
+              </label>
+              <label class="field">
+                <span>模型名称</span>
+                <input id="set-llm-model" type="text" placeholder="deepseek-chat" />
+              </label>
+            </div>
+            <label class="field">
+              <span>API Key（服务端加密/遮罩保存，不回传明文）</span>
+              <input id="set-llm-key" type="password" placeholder="sk-..." autocomplete="new-password" />
+            </label>
+            <label class="field">
+              <span>服务器公网/局域网访问地址（用于生成员工安装命令）</span>
+              <input id="set-public-url" type="url" placeholder="http://192.168.1.100:8787" />
+            </label>
+            <div class="btn-row" style="margin-top:12px;">
+              <button id="btn-test-llm" class="btn btn-secondary" type="button">测试 AI 连接</button>
+              <button id="btn-save-settings" class="btn btn-primary" type="submit">保存全部配置</button>
+            </div>
+            <div id="settings-feedback" class="feedback-text"></div>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Onboarding Modal -->
+  <div id="onboarding-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">添加员工并生成一键安装命令</h3>
+        <button id="btn-close-modal" class="btn-link" type="button">关闭</button>
+      </div>
+      <form id="add-emp-form">
+        <div class="form-row-2">
+          <label class="field">
+            <span>员工姓名</span>
+            <input id="new-emp-name" type="text" placeholder="例如：张伟" required />
+          </label>
+          <label class="field">
+            <span>部门 / 小组</span>
+            <input id="new-emp-dept" type="text" placeholder="例如：产品运营组" />
+          </label>
+        </div>
+        <button class="btn btn-primary" type="submit">创建并生成接入命令</button>
+      </form>
+      <div id="onboarding-result" class="onboarding-box hidden">
+        <div class="invite-banner">
+          <div>
+            <span>专属绑定码：</span>
+            <strong id="ob-code">WP-XXXX-XXXX</strong>
+          </div>
+          <button id="btn-regen-invite" class="btn btn-secondary btn-sm hidden" type="button">重新生成新绑定码</button>
+        </div>
+        <div class="cmd-block">
+          <div class="cmd-head">
+            <span>macOS 终端一键安装命令</span>
+            <button class="btn btn-secondary btn-sm copy-btn" data-target="ob-mac-cmd" type="button">复制</button>
+          </div>
+          <pre id="ob-mac-cmd"></pre>
+        </div>
+        <div class="cmd-block">
+          <div class="cmd-head">
+            <span>Windows PowerShell 一键安装命令</span>
+            <button class="btn btn-secondary btn-sm copy-btn" data-target="ob-win-cmd" type="button">复制</button>
+          </div>
+          <pre id="ob-win-cmd"></pre>
+        </div>
+        <div class="cmd-block">
+          <div class="cmd-head">
+            <span>员工日报核对页链接（模式 B 可用）</span>
+            <button class="btn btn-secondary btn-sm copy-btn" data-target="ob-review-url" type="button">复制</button>
+          </div>
+          <pre id="ob-review-url"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Employee Modal -->
+  <div id="edit-emp-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header">
+        <h3>编辑员工信息</h3>
+        <button id="btn-close-edit-modal" class="btn-link" type="button">关闭</button>
+      </div>
+      <form id="edit-emp-form">
+        <input id="edit-emp-id" type="hidden" />
+        <label class="field">
+          <span>员工姓名</span>
+          <input id="edit-emp-name" type="text" required />
+        </label>
+        <label class="field">
+          <span>部门 / 小组</span>
+          <input id="edit-emp-dept" type="text" placeholder="例如：研发工程组" />
+        </label>
+        <div class="btn-row" style="justify-content:flex-end;">
+          <button id="btn-cancel-edit" class="btn btn-secondary" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/report-render.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

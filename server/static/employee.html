@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WorkPulse · 今日工作日报核对</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .review-wrap { max-width: 860px; margin: 28px auto; padding: 0 16px 40px; }
+    .review-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .reassure-box {
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .review-editor { width: 100%; font-family: inherit; font-size: 13px; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+  </style>
+</head>
+<body>
+  <div class="review-wrap">
+    <div class="review-header">
+      <div class="brand-row" style="margin:0;">
+        <div class="brand-mark">脉</div>
+        <div>
+          <h1 id="emp-heading" style="font-size:20px;">WorkPulse · 今日工作日报核对</h1>
+          <p id="emp-subheading" class="muted">正在加载…</p>
+        </div>
+      </div>
+      <div class="date-wrap">
+        <span>日期</span>
+        <input id="review-date" type="date" />
+      </div>
+    </div>
+
+    <div class="reassure-box">
+      <strong>透明运行说明：</strong>本页面只展示你本机上传的纯文字与文档变动摘要（截图原图与原始文件均不会离开你的电脑）。你可以核对 AI 自动整理的日报草稿，补充线下沟通或会议内容后一键确认提交。
+    </div>
+
+    <div id="review-error" class="panel error-text hidden"></div>
+
+    <div id="review-content" class="hidden">
+      <div class="panel">
+        <div class="panel-header" style="margin-bottom:12px;">
+          <h3>AI 自动整理的今日日报草稿</h3>
+          <span id="review-status-badge" class="badge badge-warn">待核对</span>
+        </div>
+        <div id="draft-preview"></div>
+      </div>
+
+      <details id="transparent-events-panel" class="panel details-box">
+        <summary id="transparent-events-summary">查看今日采集记录明细（透明可查）</summary>
+        <div id="transparent-events-list" class="mini-events"></div>
+      </details>
+
+      <form id="confirm-form" class="panel">
+        <h3 style="margin-bottom:10px;">补充或微调后提交</h3>
+        <label class="field">
+          <span>补充线下事项 / 明日计划（可选）</span>
+          <textarea id="employee-note" class="review-editor" rows="3" placeholder="例如：下午与客户电话沟通确认了二期报价范围；明天上午完成合同终稿。"></textarea>
+        </label>
+
+        <details id="edit-sections-details" class="details-box" style="margin-bottom:14px;">
+          <summary>需要微调 AI 整理的各板块内容？（可选，纯文本修改）</summary>
+          <div id="section-editors" class="section-edit-grid"></div>
+        </details>
+
+        <div class="btn-row">
+          <button id="btn-confirm" class="btn btn-primary" type="submit">确认并提交今日日报</button>
+          <span id="confirm-msg" class="feedback-text" style="margin:0;"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/report-render.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const token = params.get("token") || "";
+      const dateInput = document.getElementById("review-date");
+      dateInput.value = params.get("date") || new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
+      const { esc, renderStructuredReport, parseEditableSections, buildMarkdownFromSections } = window.WorkPulseReport;
+      let currentSections = [];
+      let sectionsTouched = false;
+
+      const KIND_MAP = {
+        file_change: "文件变动",
+        activity: "软件窗口",
+        browser_visit: "网页访问",
+        screen: "截屏识字",
+        visible_text: "窗口文字",
+        pause: "手动暂停",
+        resume: "恢复采集",
+        permission_change: "权限变化",
+        gap: "采集间隔",
+      };
+
+      function renderSectionEditors(md) {
+        currentSections = parseEditableSections(md);
+        sectionsTouched = false;
+        const container = document.getElementById("section-editors");
+        container.innerHTML = currentSections.map((sec, idx) => `
+          <label class="field section-edit-item">
+            <span>${esc(sec.title)}</span>
+            <textarea class="review-editor js-sec-editor" data-idx="${idx}" rows="${Math.min(6, Math.max(2, sec.plainText.split('\n').length))}">${esc(sec.plainText)}</textarea>
+          </label>
+        `).join("");
+        container.querySelectorAll(".js-sec-editor").forEach((el) => {
+          el.addEventListener("input", () => {
+            sectionsTouched = true;
+            const i = Number(el.dataset.idx);
+            if (currentSections[i]) currentSections[i].plainText = el.value;
+          });
+        });
+      }
+
+      async function load() {
+        const errBox = document.getElementById("review-error");
+        errBox.classList.add("hidden");
+        if (!token) {
+          errBox.textContent = "链接缺少访问凭证 token，请联系管理员重新获取。";
+          errBox.classList.remove("hidden");
+          return;
+        }
+        const res = await fetch(`/api/review/daily?token=${encodeURIComponent(token)}&date=${encodeURIComponent(dateInput.value)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          errBox.textContent = data.error || "加载失败";
+          errBox.classList.remove("hidden");
+          return;
+        }
+        document.getElementById("emp-heading").textContent = `${data.employee.name} · 今日工作日报核对`;
+        document.getElementById("emp-subheading").textContent =
+          `${data.employee.department || "团队成员"} · 设备：${data.employee.device_name || "未命名"} · 今日已采集 ${data.recent_events.length} 条记录`;
+        const content = document.getElementById("review-content");
+        content.classList.remove("hidden");
+
+        document.getElementById("transparent-events-summary").textContent =
+          `查看今日采集记录明细（透明可查 · 最近 ${data.recent_events.length} 条）`;
+        document.getElementById("transparent-events-list").innerHTML = data.recent_events.length
+          ? data.recent_events.map((ev) => `
+              <div class="mini-event">
+                <span class="event-time">${esc((ev.captured_at || "").slice(11, 19))}</span>
+                <span class="badge badge-muted">${esc(KIND_MAP[ev.kind] || ev.kind)}</span>
+                <span>${esc(ev.app ? `[${ev.app}] ` : "")}${esc(ev.title || "")}</span>
+              </div>
+            `).join("")
+          : '<p class="muted">当天暂未采集到记录。</p>';
+
+        if (!data.report) {
+          document.getElementById("review-status-badge").textContent = "今日草稿尚未生成";
+          document.getElementById("draft-preview").innerHTML = '<p class="muted">系统将在每日自动汇总时间生成草稿，或联系管理员在后台点击「生成今日全部日报」。</p>';
+          document.getElementById("btn-confirm").disabled = true;
+          document.getElementById("section-editors").innerHTML = "";
+          return;
+        }
+        document.getElementById("btn-confirm").disabled = false;
+        const statusMap = {
+          draft_pending_review: ["badge-warn", "待你核对确认"],
+          confirmed: ["badge-ok", "已确认提交"],
+          published: ["badge-ok", "已自动汇总"],
+          auto_published: ["badge-info", "超时已自动汇总"],
+        };
+        const [cls, label] = statusMap[data.report.status] || ["badge-muted", data.report.status];
+        const badge = document.getElementById("review-status-badge");
+        badge.className = `badge ${cls}`;
+        badge.textContent = label;
+        document.getElementById("draft-preview").innerHTML =
+          renderStructuredReport(data.report.final_markdown, { stripTopTitle: true });
+        document.getElementById("employee-note").value = data.report.employee_note || "";
+        renderSectionEditors(data.report.final_markdown);
+      }
+
+      dateInput.addEventListener("change", load);
+      document.getElementById("confirm-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("confirm-msg");
+        msg.textContent = "正在提交…";
+        const editedMd = sectionsTouched ? buildMarkdownFromSections(currentSections) : "";
+        const res = await fetch("/api/review/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token,
+            day: dateInput.value,
+            employee_note: document.getElementById("employee-note").value,
+            edited_markdown: editedMd,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.error || "提交失败";
+          return;
+        }
+        msg.textContent = "已确认提交，老板总览日报已同步更新。";
+        load();
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>
