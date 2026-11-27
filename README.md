@@ -1,42 +1,53 @@
-# WorkPulse · 开源团队 AI 自动日报助手
+# WorkPulse (脉) — Open-Source Transparent Team AI Daily Report Assistant
 
-[English](README_EN.md) | 简体中文
+[English](README.md) | [简体中文](README_ZH.md) | [Official Website](https://jjr.youbanghulian.com.cn/workpulse/)
 
-**WorkPulse** 是一个轻量、透明、可自托管的开源团队日报系统（支持 **Windows** 和 **macOS** 员工电脑）。
+WorkPulse is an open-source, self-hosted, privacy-first **cross-platform (macOS + Windows) work log & AI daily report system**.
 
-它把原本每天要员工手写的“工作日报”，改成由员工端本地提取工作线索、服务端 AI 自动归纳成日报——**老板能看到每位成员的实时配合状态与今日产出，员工省去重复汇报，整个过程透明可控、绝不偷传原始文件与截图原图。**
+Instead of covert screenshots or noisy time-tracking charts, WorkPulse records high-signal work context on-device, drafts a structured daily report before sign-off, and lets each employee **review, edit, and confirm** their report before publishing it to the team dashboard.
 
----
-
-## 为什么选择 WorkPulse？
-
-| 痛点 | WorkPulse 的做法 |
-| --- | --- |
-| 员工每天花 20 分钟凑日报，老板还是看不出真实进展 | 区分**明确产出**（文档改写、PPT 页数变化、代码提交、成片导出）和**过程活动**（软件/网页），自动出日报 |
-| 传统“电脑监控软件”全量传截图，服务器带宽和硬盘费用爆炸 | **截屏与 OCR 识字全在员工本机免费完成**，原图 24 小时本机自动删除，只传 1~2 MB/天的纯文字；2 核 4G 服务器轻松带几十人 |
-| 担心员工隐私与法律合规风险 | **禁止隐藏偷跑**：Mac 顶部菜单栏/Win 状态透明可见、可随时手动暂停、自动跳过密码框与隐私应用、支持仅工作时段采集 |
-| 员工抗拒“被直接评价”或“只靠 AI 不够准” | 老板后台一键切换两种流程：**直接汇总给老板**，或**先出草稿给员工确认补充再汇总** |
-| 不想花钱买 Win/Mac 签名证书就能先用起来 | 类 OpenClaw 命令行一键安装（`curl` / `PowerShell`），Mac 安装时自动本机生成应用壳子 |
+> **Official Website & Editions Overview:** [https://jjr.youbanghulian.com.cn/workpulse/](https://jjr.youbanghulian.com.cn/workpulse/)
 
 ---
 
-## 核心功能
+## Core Design Principles
 
-1. **老板端「配合状态总览」**：一眼看清每位员工的设备是 `正常采集中`、`主动暂停中（含今日暂停时长）`、`权限缺失（窗口文字/屏幕识字）`、`非工作时段` 还是 `离线/待接入`。
-2. **双模式 AI 日报流程（后台自由切换）**：
-   - **模式 A（直接汇总）**：每天到点自动生成单人日报 + 老板全员总览日报，零打扰。
-   - **模式 B（先核对再汇总）**：先生成草稿发给员工专属确认页，员工可补充线下会议/电话沟通内容，超时未确认仍自动汇总。
-3. **跨平台轻客户端（Win + Mac）**：
-   - 采集前台应用与窗口标题、本地文档文字增量（`.docx` / `.pptx` / `.xlsx` / `.pdf` / 代码文件）、大文件仅记元数据（`.mp4` / `.psd` / `.zip`）、Chrome/Edge/Brave 浏览记录。
-   - **新接入员工默认开启定时本地截屏识字**（45 秒抽样，重复画面不重复识别，Mac 用 Apple Vision，Windows 用系统自带 WinRT OCR），老板可在后台随时统一开关。
-   - 本地 SQLite 断网缓存队列，联网后 Gzip 压缩自动补传。
-4. **开放 OpenAI 兼容接口 + 零成本兜底**：可填 DeepSeek、通义千问、OpenAI 等任意兼容接口；不填密钥也可使用内置规则引擎免费出报。
+1. **Transparent & Employee-First**: Employees can pause tracking at any time, inspect their timeline, and review/edit their AI-generated draft before publishing.
+2. **Zero Surveillance / Zero Screenshots by Default**: No remote screen capture or silent screenshot uploads.
+3. **Facts Before AI Polish**: Built-in coverage & gap diagnostics (`offline`, `paused`, `missing_permissions`, `low-signal windows`) prevent fabricated claims.
+4. **Zero-Dependency Self-Hosting**: The server runs on Python >= 3.10 standard library + SQLite (`http.server`, `sqlite3`, `urllib`) with no external runtime dependencies required.
+5. **Bring Your Own LLM**: Supports any OpenAI-compatible chat completions endpoint (DeepSeek, Volcengine Ark, OpenAI, local Ollama/vLLM), with an automatic extractive fallback if no API key is set.
 
 ---
 
-## 3 分钟快速部署（服务端）
+## Screenshots
 
-### 方式一：Docker 一键启动（推荐）
+### Team Overview Dashboard
+![Team Overview](docs/images/overview.png)
+
+### Focused Single-Employee Structured AI Daily Report
+![Focused AI Report](docs/images/report.png)
+
+---
+
+## Quick Start (3 Minutes Local Demo)
+
+Requires Python 3.10+ (macOS, Linux, or Windows):
+
+```bash
+git clone https://github.com/t963891881-cell/WorkPulse.git
+cd WorkPulse
+
+# 1. Seed a realistic demo workspace (team members, events, artifacts, reports)
+python3 scripts/seed_demo.py --data-dir ./.local-data
+
+# 2. Start the server (zero external Python dependencies)
+python3 -m server --host 127.0.0.1 --port 8787 --data-dir ./.local-data
+```
+
+Open `http://127.0.0.1:8787` and sign in with the seeded demo admin (`admin` / `workpulse123`).
+
+### Docker Compose
 
 ```bash
 git clone https://github.com/t963891881-cell/WorkPulse.git
@@ -44,55 +55,50 @@ cd WorkPulse
 docker compose up -d
 ```
 
-打开浏览器访问 `http://你的服务器IP:8787`，首次进入设置管理员账号密码即可。
+---
 
-### 方式二：纯 Python 直接运行（零第三方依赖，Python 3.10+）
+## Cross-Platform Agent Onboarding (macOS & Windows)
+
+1. Sign in to the web dashboard and create an employee profile under **Settings / Team Members** (generates an `ingest_token` and `review_token`).
+2. Or install via one-line CLI on the employee workstation:
 
 ```bash
-python3 -m server --host 0.0.0.0 --port 8787 --data-dir ./.local-data
+python3 -m agent install \
+  --server http://YOUR_SERVER:8787 \
+  --token YOUR_INGEST_TOKEN \
+  --employee-name "Alice" \
+  --work-dirs ~/Projects
 ```
 
-如果想先用演示数据体验完整界面：
+- **macOS (`agent/macos/Sensor.swift`)**: Uses Accessibility / CGWindow / filesystem sensors and registers a `LaunchAgent` background service.
+- **Windows (`agent/windows/win_sensor.py`)**: Uses native `ctypes` (`user32`/`psapi`) for active window metadata + filesystem watchers and registers a Scheduled Task.
+- **Employee Self-Review**: Each employee receives a personal link (`/review?token=...`) to review, trim, and confirm their daily report.
+
+---
+
+## Repository Structure
+
+```text
+WorkPulse/
+├── server/          # Zero-dependency HTTP API, SQLite store, report & AI generator, web UI
+│   └── static/      # Manager dashboard, employee self-review UI, structured report renderer
+├── agent/           # Cross-platform workstation agent & macOS/Windows sensors
+├── scripts/         # Demo seed script & packaging helpers
+├── tests/           # Unit & integration test suite
+└── docs/            # Architecture notes & documentation assets
+```
+
+---
+
+## Testing
 
 ```bash
-python3 scripts/seed_demo.py --data-dir ./.local-data --admin-password workpulse123
-python3 -m server --host 127.0.0.1 --port 8787 --data-dir ./.local-data
+python3 -m compileall -q server agent scripts tests
+python3 -m unittest discover -s tests -v
 ```
 
 ---
 
-## 员工电脑一键接入
+## License
 
-老板在后台「员工与接入」点击 **+ 添加员工**，会自动生成可直接复制的命令：
-
-- **macOS**：
-  ```bash
-  curl -fsSL http://你的服务器:8787/install.sh | bash -s -- --server http://你的服务器:8787 --code WP-XXXX-XXXX
-  ```
-- **Windows (PowerShell)**：
-  ```powershell
-  powershell -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm 'http://你的服务器:8787/install.ps1'))) -Server 'http://你的服务器:8787' -Code 'WP-XXXX-XXXX'"
-  ```
-
-> 说明：Windows 客户端和服务端均无需任何第三方 Python 包；macOS 会使用系统自带的 `swiftc` 在本机直接编译菜单栏采集器。
-
----
-
-## 开源免费版 vs 商业扩展版
-
-| 能力维度 | GitHub 开源版（AGPL-3.0） | 未来商业 / 云托管版 |
-| --- | --- | --- |
-| Win / Mac 全功能采集端 | 全部开源 | 含官方购买数字签名的双击安装包 |
-| 员工接入数量 | **不限** | 按套餐或按人头月付 |
-| 管理员账号 | **1 个老板主账号** | 多级部门架构、主管分权限管理 |
-| 配合状态看板 & 时间线 | 全部包含 | 全部包含 + 跨周项目工时与异常预警 |
-| AI 日报（双模式可切） | 全部包含（自填 API Key） | 开箱即用免配置 AI + 老板自然语言追问 |
-| 消息触达 | 网页后台查看 | 飞书 / 企业微信 / 钉钉群机器人自动推送 |
-| 部署运维 | 自行 Docker / Python 部署 | 官方云端 SaaS 免运维托管 |
-
----
-
-## 开源协议与合规声明
-
-- 本项目核心代码采用 **AGPL-3.0** 协议开源。
-- **合规边界**：WorkPulse 仅限用于公司配发设备，并必须在员工明确知情并确认告知书后启用。严禁将本软件修改为隐藏后台偷拍或个人隐私窃取工具。
+This repository is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [LICENSE](LICENSE) for full terms.

@@ -1,4 +1,4 @@
-"""Open-core extension points (OSS defaults vs future Pro/Enterprise modules)."""
+"""Extension hooks for authentication and notifications."""
 from typing import Protocol
 
 
