@@ -1,104 +1,88 @@
-# WorkPulse (脉) — Open-Source Transparent Team AI Daily Report Assistant
+# WorkPulse — Free, Open-Source Work Logs & AI Daily Reports
 
-[English](README.md) | [简体中文](README_ZH.md) | [Official Website](https://jjr.youbanghulian.com.cn/workpulse/)
+**English** | [简体中文](README_ZH.md) | [Issues](https://github.com/t963891881-cell/WorkPulse/issues)
 
-WorkPulse is an open-source, self-hosted, privacy-first **cross-platform (macOS + Windows) work log & AI daily report system**.
+**Worked all day, then forgot what to put in your daily report?** WorkPulse turns desktop work signals into timelines and daily reports for individuals and small teams.
 
-Instead of covert screenshots or noisy time-tracking charts, WorkPulse records high-signal work context on-device, drafts a structured daily report before sign-off, and lets each employee **review, edit, and confirm** their report before publishing it to the team dashboard.
+The Python server and macOS / Windows agent source are free to self-host. **No activation key, trial expiry, paid unlocks, or code-enforced employee cap.** The current architecture supports one administrator; large-team capacity has not been benchmarked.
 
-> **Official Website & Editions Overview:** [https://jjr.youbanghulian.com.cn/workpulse/](https://jjr.youbanghulian.com.cn/workpulse/)
+> Software is free; your hosting and external model usage are your responsibility. No model key is required for rule-based reports. Licensed under **AGPL-3.0-or-later**, including source-sharing obligations; see [LICENSE](LICENSE).
 
----
+## See it
 
-## Core Design Principles
+These screenshots use fictional demo data, not customer records or measured business outcomes.
 
-1. **Transparent & Employee-First**: Employees can pause tracking at any time, inspect their timeline, and review/edit their AI-generated draft before publishing.
-2. **Zero Surveillance / Zero Screenshots by Default**: No remote screen capture or silent screenshot uploads.
-3. **Facts Before AI Polish**: Built-in coverage & gap diagnostics (`offline`, `paused`, `missing_permissions`, `low-signal windows`) prevent fabricated claims.
-4. **Zero-Dependency Self-Hosting**: The server runs on Python >= 3.10 standard library + SQLite (`http.server`, `sqlite3`, `urllib`) with no external runtime dependencies required.
-5. **Bring Your Own LLM**: Supports any OpenAI-compatible chat completions endpoint (DeepSeek, Volcengine Ark, OpenAI, local Ollama/vLLM), with an automatic extractive fallback if no API key is set.
+![Team overview with status, work events and report links](docs/images/overview.png)
 
----
+![An individual report with file changes, activity and coverage notes](docs/images/report.png)
 
-## Screenshots
+## Available today
 
-### Team Overview Dashboard
-![Team Overview](docs/images/overview.png)
+- Collect window metadata, accessible text, browser activity and changes in configured work directories.
+- Generate rule-based reports without an API key, or connect an OpenAI-compatible Chat Completions endpoint for model-assisted summaries.
+- Choose direct publishing or employee review. Review mode automatically publishes overdue drafts; the default deadline is 90 minutes.
+- Show offline, paused and missing-permission states to help assess coverage.
+- Self-host a Python standard-library + SQLite server, or use Docker.
 
-### Focused Single-Employee Structured AI Daily Report
-![Focused AI Report](docs/images/report.png)
+Multi-admin RBAC, SSO, built-in IM bot delivery, officially signed installers and auto-updates are not implemented. They are not paid unlocks.
 
----
+## Local demo
 
-## Quick Start (3 Minutes Local Demo)
-
-Requires Python 3.10+ (macOS, Linux, or Windows):
+Requires Git and Python 3.10+. Use `python` instead of `python3` on most Windows setups.
 
 ```bash
 git clone https://github.com/t963891881-cell/WorkPulse.git
 cd WorkPulse
-
-# 1. Seed a realistic demo workspace (team members, events, artifacts, reports)
-python3 scripts/seed_demo.py --data-dir ./.local-data
-
-# 2. Start the server (zero external Python dependencies)
-python3 -m server --host 127.0.0.1 --port 8787 --data-dir ./.local-data
+python3 scripts/seed_demo.py --data-dir ./.demo-data
+python3 -m server --host 127.0.0.1 --port 8787 --data-dir ./.demo-data
 ```
 
-Open `http://127.0.0.1:8787` and sign in with the seeded demo admin (`admin` / `workpulse123`).
+Open <http://127.0.0.1:8787> and sign in as `admin` / `workpulse123`. The seed script resets its target directory: **never point it at production data**. The demo starts only the server, without installing a desktop agent.
 
-### Docker Compose
+If Windows reports missing `Asia/Shanghai` timezone data, run `python -m pip install tzdata`.
+
+## Real use and agent installation
+
+Skip demo seeding and use a separate directory:
 
 ```bash
-git clone https://github.com/t963891881-cell/WorkPulse.git
-cd WorkPulse
-docker compose up -d
+python3 -m server --host 127.0.0.1 --port 8787 --data-dir ./data
 ```
 
----
+Create the administrator on first visit. Alternatively run `docker compose up -d` and open port 8787 on the host to initialize it. Configure HTTPS and the server public URL before onboarding remote devices. See the [deployment and data guide (Chinese)](docs/DEPLOYMENT_ZH.md).
 
-## Cross-Platform Agent Onboarding (macOS & Windows)
+Create an employee in the dashboard, copy the generated invite code, and run the matching installer from a checkout **on the employee's computer**:
 
-1. Sign in to the web dashboard and create an employee profile under **Settings / Team Members** (generates an `ingest_token` and `review_token`).
-2. Or install via one-line CLI on the employee workstation:
+macOS (macOS 14+ and Xcode Command Line Tools):
 
 ```bash
-python3 -m agent install \
-  --server http://YOUR_SERVER:8787 \
-  --token YOUR_INGEST_TOKEN \
-  --employee-name "Alice" \
-  --work-dirs ~/Projects
+python3 agent/macos/install_mac.py --server https://YOUR_SERVER --code YOUR_INVITE_CODE
 ```
 
-- **macOS (`agent/macos/Sensor.swift`)**: Uses Accessibility / CGWindow / filesystem sensors and registers a `LaunchAgent` background service.
-- **Windows (`agent/windows/win_sensor.py`)**: Uses native `ctypes` (`user32`/`psapi`) for active window metadata + filesystem watchers and registers a Scheduled Task.
-- **Employee Self-Review**: Each employee receives a personal link (`/review?token=...`) to review, trim, and confirm their daily report.
+Windows (PowerShell):
 
----
-
-## Repository Structure
-
-```text
-WorkPulse/
-├── server/          # Zero-dependency HTTP API, SQLite store, report & AI generator, web UI
-│   └── static/      # Manager dashboard, employee self-review UI, structured report renderer
-├── agent/           # Cross-platform workstation agent & macOS/Windows sensors
-├── scripts/         # Demo seed script & packaging helpers
-├── tests/           # Unit & integration test suite
-└── docs/            # Architecture notes & documentation assets
+```powershell
+python agent/windows/install_win.py --server https://YOUR_SERVER --code YOUR_INVITE_CODE
 ```
 
----
+Installers show a collection disclosure and configure background startup. macOS also requires Accessibility / Screen Recording permissions. Dashboard-generated download scripts are another supported route.
 
-## Testing
+## Where data goes
+
+- Raw OCR screenshots stay on the employee computer under a 24-hour retention policy; original work files are not uploaded.
+- Extracted text, window titles, file paths and other work signals sync to your server and are visible to its administrator. Redaction cannot guarantee removal of every sensitive detail.
+- If configured, the model endpoint receives compacted text evidence. Use a local endpoint if that text must remain on your network.
+- **Current defaults:** screenshot OCR enabled, work-hours restriction disabled, direct report publishing enabled. Review these settings with your team before collection.
+- Employee review governs report submission, not evidence upload. Administrators can still see timelines and report drafts; overdue reviews are automatically published.
+
+## Test and contribute
 
 ```bash
-python3 -m compileall -q server agent scripts tests
 python3 -m unittest discover -s tests -v
 ```
 
----
+Share use cases, OS versions and sanitized errors through [Issues](https://github.com/t963891881-cell/WorkPulse/issues). Do not post actual reports, employee tokens or API keys. Community launch drafts: [docs/LAUNCH_ZH.md](docs/LAUNCH_ZH.md).
 
-## License
+## About the author
 
-This repository is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [LICENSE](LICENSE) for full terms.
+Building practical tools with AI, sharing them, and improving them with the community.
