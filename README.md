@@ -81,7 +81,7 @@ Installers show a collection disclosure and configure background startup. macOS 
 python3 -m unittest discover -s tests -v
 ```
 
-Share use cases, OS versions and sanitized errors through [Issues](https://github.com/t963891881-cell/WorkPulse/issues). Do not post actual reports, employee tokens or API keys. Community launch drafts: [docs/LAUNCH_ZH.md](docs/LAUNCH_ZH.md).
+Share use cases, OS versions and sanitized errors through [Issues](https://github.com/t963891881-cell/WorkPulse/issues). Do not post actual reports, employee tokens or API keys.
 
 ## About the author
 
