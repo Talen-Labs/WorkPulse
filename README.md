@@ -10,7 +10,7 @@ The Python server and macOS / Windows agent source are free to self-host. **No a
 
 ## See it
 
-These screenshots use fictional demo data, not customer records or measured business outcomes.
+The screenshots show the English interface with fictional demo data.
 
 ![Team overview with status, work events and report links](docs/images/overview.png)
 
@@ -18,6 +18,7 @@ These screenshots use fictional demo data, not customer records or measured busi
 
 ## Available today
 
+- Switch between English and Simplified Chinese in the dashboard and member review page. Set the language for new reports separately under **Policy & AI Settings**.
 - Collect window metadata, accessible text, browser activity and changes in configured work directories.
 - Generate rule-based reports without an API key, or connect an OpenAI-compatible Chat Completions endpoint for model-assisted summaries.
 - Choose direct publishing or employee review. Review mode automatically publishes overdue drafts; the default deadline is 90 minutes.
@@ -33,7 +34,7 @@ Requires Git and Python 3.10+. Use `python` instead of `python3` on most Windows
 ```bash
 git clone https://github.com/t963891881-cell/WorkPulse.git
 cd WorkPulse
-python3 scripts/seed_demo.py --data-dir ./.demo-data
+python3 scripts/seed_demo.py --language en --data-dir ./.demo-data
 python3 -m server --host 127.0.0.1 --port 8787 --data-dir ./.demo-data
 ```
 

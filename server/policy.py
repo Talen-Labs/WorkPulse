@@ -23,6 +23,7 @@ DEFAULT_EXCLUDE_APPS = [
 DEFAULT_SETTINGS: dict[str, Any] = {
     "company_name": "我的团队",
     "report_mode": "direct",  # "direct" | "employee_review"
+    "report_language": "zh-CN",
     "auto_report_time": "18:00",
     "review_deadline_minutes": 90,
     "screenshot_ocr_enabled": True,  # Default ON for newly enrolled employees
@@ -84,6 +85,10 @@ def update_settings(db: Database, updates: dict[str, Any], tz_name: str = "Asia/
         if key == "report_mode":
             if val not in ("direct", "employee_review"):
                 raise ValueError("report_mode must be 'direct' or 'employee_review'")
+            to_save[key] = val
+        elif key == "report_language":
+            if val not in ("zh-CN", "en"):
+                raise ValueError("report_language must be 'zh-CN' or 'en'")
             to_save[key] = val
         elif key == "screenshot_ocr_enabled" or key == "work_hours_enabled":
             to_save[key] = bool(val)

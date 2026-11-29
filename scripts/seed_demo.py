@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed realistic Chinese team demo data into a WorkPulse data directory."""
+"""Seed fictional team demo data into a WorkPulse data directory."""
 import argparse
 import datetime as dt
 import json
@@ -22,7 +22,10 @@ from server.policy import get_settings, update_settings
 TZ = ZoneInfo("Asia/Shanghai")
 
 
-def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool = True) -> dict:
+def seed_demo(
+    data_dir: Path, admin_password: str = "workpulse123", reset: bool = True, language: str = "zh-CN",
+) -> dict:
+    english = language == "en"
     if reset and data_dir.exists():
         shutil.rmtree(data_dir)
     cfg = ServerConfig.from_env(data_dir=str(data_dir))
@@ -43,7 +46,8 @@ def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool 
     update_settings(
         db,
         {
-            "company_name": "星火数字团队",
+            "company_name": "Northstar Studio" if english else "星火数字团队",
+            "report_language": language,
             "report_mode": "employee_review",
             "auto_report_time": "18:00",
             "review_deadline_minutes": 90,
@@ -59,9 +63,9 @@ def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool 
     employees = [
         {
             "id": "emp_linxiao",
-            "name": "林晓",
-            "department": "产品设计组",
-            "device_name": "LinXiao-MacBookPro",
+            "name": "Maya Chen" if english else "林晓",
+            "department": "Product Design" if english else "产品设计组",
+            "device_name": "MAYA-MACBOOK" if english else "LinXiao-MacBookPro",
             "os_type": "macOS",
             "os_version": "macOS 15.1",
             "last_hb_unix": now_ts - 18,
@@ -72,9 +76,9 @@ def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool 
         },
         {
             "id": "emp_chenyuan",
-            "name": "陈远",
-            "department": "研发工程组",
-            "device_name": "CHENYUAN-PC",
+            "name": "Alex Rivera" if english else "陈远",
+            "department": "Engineering" if english else "研发工程组",
+            "device_name": "ALEX-PC" if english else "CHENYUAN-PC",
             "os_type": "Windows",
             "os_version": "Windows 11 23H2",
             "last_hb_unix": now_ts - 25,
@@ -85,9 +89,9 @@ def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool 
         },
         {
             "id": "emp_zhoumin",
-            "name": "周敏",
-            "department": "内容运营组",
-            "device_name": "ZHOUMIN-WIN",
+            "name": "Jordan Park" if english else "周敏",
+            "department": "Content Operations" if english else "内容运营组",
+            "device_name": "JORDAN-PC" if english else "ZHOUMIN-WIN",
             "os_type": "Windows",
             "os_version": "Windows 11 24H2",
             "last_hb_unix": now_ts - 22,
@@ -98,9 +102,9 @@ def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool 
         },
         {
             "id": "emp_zhaokai",
-            "name": "赵凯",
-            "department": "视频剪辑组",
-            "device_name": "ZhaoKai-StudioMac",
+            "name": "Sam Lee" if english else "赵凯",
+            "department": "Video Production" if english else "视频剪辑组",
+            "device_name": "SAM-STUDIO" if english else "ZhaoKai-StudioMac",
             "os_type": "macOS",
             "os_version": "macOS 14.6",
             "last_hb_unix": now_ts - 31,
@@ -111,9 +115,9 @@ def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool 
         },
         {
             "id": "emp_wuhao",
-            "name": "吴昊",
-            "department": "商务拓展组",
-            "device_name": "WUHAO-LAPTOP",
+            "name": "Riley Brooks" if english else "吴昊",
+            "department": "Business Development" if english else "商务拓展组",
+            "device_name": "RILEY-LAPTOP" if english else "WUHAO-LAPTOP",
             "os_type": "Windows",
             "os_version": "Windows 10 22H2",
             "last_hb_unix": now_ts - 2600,  # Offline
@@ -124,8 +128,8 @@ def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool 
         },
         {
             "id": "emp_pending",
-            "name": "孙悦",
-            "department": "客户成功组",
+            "name": "Morgan Kim" if english else "孙悦",
+            "department": "Customer Success" if english else "客户成功组",
             "device_name": "",
             "os_type": "",
             "os_version": "",
@@ -200,7 +204,35 @@ def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool 
             ("emp_wuhao", "wh-2", ts_ago(210), "gap", "WorkPulse", "设备休眠或离网超过 40 分钟", "", {"reason": "外出拜访客户合盖离线"}),
         ]
 
+        english_events = {
+            "lx-1": ("Q4 Website Redesign Prototype", "", {}),
+            "lx-2": ("Client Review Deck v4.pptx", "Updated slide 12 with the rollout milestones and owner assignments.",
+                     {"path": "/Users/maya/Work/Client Review Deck v4.pptx", "action": "modified"}),
+            "lx-3": ("Q4 Launch Readiness Checklist", "", {"url": "https://example.com/launch-checklist"}),
+            "lx-4": ("Client Review Deck v4.pptx",
+                     "Review notes: update the launch checklist and confirm the owner for each rollout milestone.", {}),
+            "cy-1": ("WorkPulse - agent/windows/win_sensor.py", "", {}),
+            "cy-2": ("order_sync.py", "def sync_orders(batch_size=200):  # retry transient write locks",
+                     {"path": r"D:\Projects\erp\order_sync.py", "action": "modified"}),
+            "cy-3": ("API Load Test Results.xlsx", "[Summary]\nA1: Concurrent requests: 200\nB1: P99: 42 ms",
+                     {"path": r"D:\Docs\API Load Test Results.xlsx", "action": "created"}),
+            "cy-4": ("Pull Request #148 - Fix SQLite WAL lock", "", {"url": "https://example.com/engineering/pull/148"}),
+            "zm-1": ("Launch Community Playbook.docx", "1. Opening message\n2. Offer comparison\n3. Common questions",
+                     {"path": r"C:\Users\jordan\Documents\Launch Community Playbook.docx", "action": "modified"}),
+            "zm-2": ("Newsletter Publishing Checklist", "", {"url": "https://example.com/newsletter/checklist"}),
+            "zm-3": ("Member paused collection", "", {"reason": "Lunch break"}),
+            "zk-1": ("Customer Story - Rough Cut", "", {}),
+            "zk-2": ("Screen Recording permission missing", "", {}),
+            "zk-3": ("Customer Story Final Cut.mp4", "",
+                     {"path": "/Users/sam/Movies/Customer Story Final Cut.mp4", "action": "created"}),
+            "wh-1": ("Regional Partner Pricing.pptx", "Partner tiers and first-order support.",
+                     {"path": r"C:\Users\riley\Work\Regional Partner Pricing.pptx", "action": "modified"}),
+            "wh-2": ("Device offline over 40 minutes", "", {"reason": "Laptop closed during a client visit"}),
+        }
         for emp_id, uid, cap, kind, app_name, title, text, payload in demo_events:
+            if english:
+                title, text, metadata = english_events[uid]
+                payload = {**payload, **metadata}
             conn.execute(
                 """
                 INSERT INTO events(employee_id, client_uid, day, captured_at, occurred_at, kind, app, title, text, payload)
@@ -216,7 +248,10 @@ def seed_demo(data_dir: Path, admin_password: str = "workpulse123", reset: bool 
         db,
         "emp_linxiao",
         day,
-        employee_note="下午 16:00-17:00 与市场部线下过了一遍方案终稿，明日上午正式发给客户。",
+        employee_note=(
+            "Reviewed the final deck with marketing. The client handoff is scheduled for tomorrow."
+            if english else "下午 16:00-17:00 与市场部线下过了一遍方案终稿，明日上午正式发给客户。"
+        ),
         tz_name=cfg.timezone,
     )
     summary = generate_team_summary(db, day, settings, tz_name=cfg.timezone, force=True)
@@ -227,9 +262,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="写入 WorkPulse 演示团队数据")
     parser.add_argument("--data-dir", default=str(REPO_ROOT / ".local-data"))
     parser.add_argument("--admin-password", default="workpulse123")
+    parser.add_argument("--language", choices=("zh-CN", "en"), default="zh-CN")
     parser.add_argument("--no-reset", action="store_true")
     args = parser.parse_args()
-    res = seed_demo(Path(args.data_dir), args.admin_password, reset=not args.no_reset)
+    res = seed_demo(Path(args.data_dir), args.admin_password, reset=not args.no_reset, language=args.language)
     print(json.dumps(res, ensure_ascii=False, indent=2))
 
 

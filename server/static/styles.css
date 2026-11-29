@@ -711,3 +711,14 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; color: var(--ink); }
 @media (max-width: 860px) {
   .rp-sections-grid { grid-template-columns: 1fr; }
 }
+
+.language-select {
+  color: var(--ink);
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font: inherit;
+  padding: 7px 8px;
+}
+.auth-language { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.review-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }

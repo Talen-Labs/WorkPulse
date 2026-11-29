@@ -1,4 +1,5 @@
 (function (global) {
+  const { t } = WorkPulseI18n;
   function esc(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -24,7 +25,7 @@
 
   function formatEngineBadge(generator) {
     const g = String(generator || "").trim();
-    if (!g || g === "heuristic") return "规则整理";
+    if (!g || g === "heuristic") return t("规则整理", "Rule-based");
     if (g.startsWith("llm:")) return `AI · ${g.slice(4)}`;
     return g;
   }
@@ -168,12 +169,12 @@
   }
 
   function classifySection(title) {
-    const t = String(title || "");
-    if (/(产出|成果|亮点)/.test(t)) return { type: "output", tag: "核心产出", cls: "rp-sec-output" };
-    if (/(员工补充)/.test(t)) return { type: "note", tag: "员工补充", cls: "rp-sec-note" };
-    if (/(配合|缺口|风险|异常|提醒|覆盖)/.test(t)) return { type: "compliance", tag: "配合与缺口", cls: "rp-sec-compliance" };
-    if (/(辅助|查阅|沟通|网页|识字|线索)/.test(t)) return { type: "assist", tag: "辅助线索", cls: "rp-sec-assist" };
-    if (/(推进|软件|过程|速览|进展)/.test(t)) return { type: "progress", tag: "过程进展", cls: "rp-sec-progress" };
+    const heading = String(title || "");
+    if (/(产出|成果|亮点|outputs?|deliverables?|highlights)/i.test(heading)) return { type: "output", tag: t("核心产出", "Key outputs"), cls: "rp-sec-output" };
+    if (/(员工补充|member notes)/i.test(heading)) return { type: "note", tag: t("员工补充", "Member notes"), cls: "rp-sec-note" };
+    if (/(配合|缺口|风险|异常|提醒|覆盖|collection status|coverage|alerts)/i.test(heading)) return { type: "compliance", tag: t("配合与缺口", "Collection status"), cls: "rp-sec-compliance" };
+    if (/(辅助|查阅|沟通|网页|识字|线索|supporting|browsing|screen text)/i.test(heading)) return { type: "assist", tag: t("辅助线索", "Supporting activity"), cls: "rp-sec-assist" };
+    if (/(推进|软件|过程|速览|进展|progress|apps|work activity)/i.test(heading)) return { type: "progress", tag: t("过程进展", "Progress"), cls: "rp-sec-progress" };
     return { type: "default", tag: "", cls: "rp-sec-default" };
   }
 
@@ -182,7 +183,7 @@
     while (idx < lines.length && !lines[idx].trim()) idx++;
     if (idx < lines.length) {
       const first = lines[idx].trim();
-      if (/^#{1,4}\s+.*工作日报/.test(first) || /^#{1}\s+/.test(first)) {
+      if (/^#{1,4}\s+.*(?:工作日报|daily report)/i.test(first) || /^#{1}\s+/.test(first)) {
         idx++;
       }
     }
@@ -219,7 +220,7 @@
   }
 
   function parseEditableSections(md) {
-    const base = String(md || "").replace(/\n*#{2,4}\s*员工补充说明[\s\S]*$/, "").trimEnd();
+    const base = String(md || "").replace(/\n*#{2,4}\s*(?:员工补充说明|Member notes)[\s\S]*$/i, "").trimEnd();
     const lines = stripLeadingTitleAndMeta(base.split(/\r?\n/));
     const sections = [];
     let current = null;
@@ -243,7 +244,7 @@
         .map((l) => stripMarkdownSyntax(l).replace(/^[-*]\s+/, "• "))
         .filter(Boolean)
         .join("\n");
-      return [{ title: "今日工作内容", plainText: plain }];
+      return [{ title: t("今日工作内容", "Today's work"), plainText: plain }];
     }
 
     return sections.map((s) => ({
@@ -260,7 +261,7 @@
           .map((l) => l.trim())
           .filter(Boolean)
           .map((l) => `- ${l.replace(/^[•\-*]\s*/, "")}`);
-        return `## ${s.title}\n${bodyLines.length ? bodyLines.join("\n") : "- 暂无"}`;
+        return `## ${s.title}\n${bodyLines.length ? bodyLines.join("\n") : t("- 暂无", "- No entries")}`;
       })
       .join("\n\n");
   }
@@ -309,7 +310,7 @@
 
   function renderStructuredReport(md, options = {}) {
     if (!md || !String(md).trim()) {
-      return '<p class="muted">暂无日报内容</p>';
+      return `<p class="muted">${t("暂无日报内容", "No report content")}</p>`;
     }
 
     let rawLines = String(md).split(/\r?\n/);
@@ -376,7 +377,7 @@
                 <h4 class="rp-sec-title">${esc(cleanSectionTitle(sec.title))}</h4>
                 ${meta.tag ? `<span class="rp-sec-tag">${esc(meta.tag)}</span>` : ""}
               </div>
-              <div class="rp-sec-body">${body || '<p class="muted">无记录</p>'}</div>
+              <div class="rp-sec-body">${body || `<p class="muted">${t("无记录", "No entries")}</p>`}</div>
             </section>
           `;
         })
@@ -396,8 +397,8 @@
 
     const secHtml = classified
       .map((sec) => {
-        const t = sec.meta.type;
-        const isHalf = pairMiddle && (t === "progress" || t === "assist");
+        const type = sec.meta.type;
+        const isHalf = pairMiddle && (type === "progress" || type === "assist");
         const spanCls = isHalf ? "" : "rp-span-full";
         const body = renderBlocks(sec.lines);
         return `
@@ -406,7 +407,7 @@
               <h4 class="rp-sec-title">${esc(cleanSectionTitle(sec.title))}</h4>
               ${sec.meta.tag ? `<span class="rp-sec-tag">${esc(sec.meta.tag)}</span>` : ""}
             </div>
-            <div class="rp-sec-body">${body || '<p class="muted">无记录</p>'}</div>
+            <div class="rp-sec-body">${body || `<p class="muted">${t("无记录", "No entries")}</p>`}</div>
           </section>
         `;
       })
