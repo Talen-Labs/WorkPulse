@@ -84,6 +84,8 @@ python3 -m unittest discover -s tests -v
 
 Share use cases, OS versions and sanitized errors through [Issues](https://github.com/t963891881-cell/WorkPulse/issues). Do not post actual reports, employee tokens or API keys.
 
+Thanks to the [LINUX DO community](https://linux.do/) for providing a place to share and discuss open-source projects.
+
 ## About the author
 
 Building practical tools with AI, sharing them, and improving them with the community.

@@ -84,6 +84,8 @@ python3 -m unittest discover -s tests -v
 
 欢迎通过 [Issues](https://github.com/t963891881-cell/WorkPulse/issues) 提交使用场景、系统版本和脱敏后的报错。不要公开真实日报、员工令牌或模型 Key。
 
+感谢 [LINUX DO 社区](https://linux.do/) 提供分享和讨论开源项目的空间。
+
 ## 关于作者
 
 用 AI 做些实用小工具，分享出来，和大家一起改进。
