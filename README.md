@@ -89,3 +89,14 @@ Thanks to the [LINUX DO community](https://linux.do/) for providing a place to s
 ## About the author
 
 Building practical tools with AI, sharing them, and improving them with the community.
+
+---
+
+### About the Author · Talen-Labs (工具怪 Talen)
+
+Built & maintained by **Talen (工具怪 Talen)** — practical AI tools, coding-agent skills, and business automation systems.
+
+- **Website & Services（官网与服务）**: https://jjr.youbanghulian.com.cn/
+- **LiveRadar（直播雷达）**: https://jjr.youbanghulian.com.cn/liveradar/
+- **AI Podcast（工具怪播客）**: https://jjr.youbanghulian.com.cn/podcast/
+- **Douyin（抖音）**: 搜索「工具怪 Talen」
